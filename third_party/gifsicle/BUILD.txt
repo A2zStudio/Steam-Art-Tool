@@ -1,0 +1,23 @@
+Gifsicle 1.99 (Windows x64)
+Copyright (C) 1997-2025 Eddie Kohler and contributors.
+License: GNU General Public License version 2 ONLY. See licenses/gifsicle-GPL-2.0.txt.
+Upstream: https://www.lcdf.org/gifsicle/ and https://github.com/kohler/gifsicle
+Unmodified source: gifsicle-1.99.tar.gz, downloaded from the author's site.
+Source SHA256: C21A01F670A336F5412B1870E5A6C241252A3408A3E699D216D58BD41011AE06
+
+Build on Windows with Visual Studio 2022 C++ tools and Windows SDK:
+1. Extract gifsicle-1.99.tar.gz.
+2. Open an x64 Native Tools command prompt; cd gifsicle-1.99\src.
+3. Run:
+   nmake /nologo /f Makefile.w32 "CFLAGS=-I.. -I..\include -DHAVE_CONFIG_H -D_CONSOLE /W2 /O2 /MT /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_WARNINGS" gifsicle.exe
+4. Copy gifsicle.exe to src-tauri/vendor/gifsicle.exe and portable gifsicle/gifsicle.exe.
+No source patches. Upstream Makefile.w32 copies win32cfg.h to config.h.
+/MT statically links the Visual C runtime. No user-installed runtime or PATH is needed.
+Only the standalone CLI is distributed; gifview and gifdiff are not required.
+
+The main app invokes this independently licensed program through its CLI using
+GIF files, with an absolute path resolved next to the application. Gifsicle code
+is not linked into the AGPL application or its existing gifski encoder.
+Retain this build notice, GPL-2.0 text and full matching source when distributing
+this native tool. For the app's formal releases regenerate its matching source
+package as well; historical source archives do not match this development build.

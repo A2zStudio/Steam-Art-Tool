@@ -1,0 +1,51 @@
+{
+  "identifier": "main",
+  "description": "Open the Steam artwork upload form in the default browser.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/edititem/767/3/"
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=748624905"
+        },
+        {
+          "url": "https://shared.steamstatic.com/community_assets/images/items/*"
+        },
+        {
+          "url": "https://shared.akamai.steamstatic.com/community_assets/images/items/*"
+        },
+        {
+          "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/*"
+        },
+        {
+          "url": "https://cdn.cloudflare.steamstatic.com/community_assets/images/items/*"
+        },
+        {
+          "url": "https://community.akamai.steamstatic.com/community_assets/images/items/*"
+        },
+        {
+          "url": "https://shared.cloudflare.steamstatic.com/community_assets/images/items/*"
+        },
+        {
+          "url": "https://community.fastly.steamstatic.com/community_assets/images/items/*"
+        },
+        {
+          "url": "https://community.cloudflare.steamstatic.com/community_assets/images/items/*"
+        },
+        {
+          "url": "https://community.steamstatic.com/community_assets/images/items/*"
+        },
+        {
+          "url": "https://designyourprofile.com/guides/workshop-showcase-without-owning-a-game"
+        }
+      ]
+    }
+  ]
+}

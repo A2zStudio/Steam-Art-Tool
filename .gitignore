@@ -1,0 +1,14 @@
+node_modules/
+dist/
+src-tauri/target/
+.toolchain/
+release/
+build/
+
+third_party/gifsicle/gifsicle-1.99/
+
+output/
+rustup-init.exe
+npm-probe.json
+src-tauri/gen/
+docs/featured-comparison/

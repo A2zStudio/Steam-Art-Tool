@@ -1,0 +1,37 @@
+Current development build adds the standalone Gifsicle 1.99 tool.
+Its complete unmodified GPL-2.0-only source is included next to the executable:
+  gifsicle/source/gifsicle-1.99.tar.gz
+Build instructions/source checksum: gifsicle/BUILD.txt.
+Repository copies: third_party/gifsicle/, src-tauri/vendor/gifsicle.exe.
+Keep the gifsicle/ folder beside the application when moving a portable build.
+Its GPL-2.0 license/copyright are separate from the AGPL application; see
+licenses/gifsicle-GPL-2.0.txt and THIRD-PARTY-NOTICES.txt.
+The historical 0.3.0 source ZIP below does not match new development changes.
+Regenerate the full corresponding-source archive before a formal distribution.
+
+Steam Artwork Tool 0.3.0 — Corresponding Source
+
+Application code: AGPL-3.0-or-later (see LICENSE).
+Third-party code retains its original licenses and notices.
+The corresponding source archive is distributed alongside the binaries:
+SteamArtworkTool-0.3.0-corresponding-source.zip
+
+Redistribute this source archive together with the installer/portable package.
+It contains application source, build/config files, exact dependency lockfiles,
+vendored Rust dependencies, frontend dependencies, license texts and build scripts.
+No private credentials or user media are included.
+
+Build on Windows x64 with Node.js 24+, Rust MSVC, Visual Studio C++ tools,
+Windows SDK, and the system WebView2 runtime installed.
+The source archive's .cargo/config.toml points Cargo to the included vendor/.
+From the extracted source root:
+  npm run build
+  npm run tauri build -- --no-bundle
+  npm run tauri build
+For the installer build, Tauri may fetch its NSIS build tool. This is a
+development dependency; the released app never downloads runtime components.
+To refresh frontend build dependencies instead of using the included copies:
+  npm ci
+
+The system compiler/runtime/SDK are build prerequisites, not app dependencies.
+See README.md and docs/gifski集成.md for operation and implementation details.
