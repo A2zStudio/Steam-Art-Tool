@@ -64,7 +64,7 @@ export function SettingsPage({ busy, work }: { busy: boolean; work: (value: 'imp
     </div>
     <div className="settings-card update-card"><h2>软件更新</h2>
       <div className="settings-actions"><button className="primary" disabled={checkingUpdate || !isTauri()} onClick={() => void checkForUpdates()}>{checkingUpdate ? '正在检查…' : '检查更新'}</button>
-        <button className="secondary" onClick={() => void openUrl('https://github.com/A2zStudio/steam-artwork-tool/releases')}>打开发布页</button>
+        <button className="secondary" onClick={() => void openUrl('https://github.com/A2zStudio/Steam-Art-Tool/releases')}>打开发布页</button>
         {updateInfo?.updateAvailable && <button className="secondary" onClick={() => void openUrl(updateInfo.releaseUrl)}>查看新版</button>}</div>
       {updateMessage && <small role="status">{updateMessage}</small>}
       <small>通过 GitHub 公开 Releases 检查版本；下载和安装由你确认。</small>
@@ -72,7 +72,7 @@ export function SettingsPage({ busy, work }: { busy: boolean; work: (value: 'imp
     {error && <p className="warning" role="alert">{error}</p>}
     <footer className="settings-credits">
       <h2>关于与使用声明</h2>
-      <p><b>Steam Art Tool</b> 由 <b>A2Z Studio</b> 制作。项目仓库：<a href="https://github.com/A2zStudio/steam-artwork-tool" onClick={event => { event.preventDefault(); void openUrl('https://github.com/A2zStudio/steam-artwork-tool') }}>github.com/A2zStudio/steam-artwork-tool</a></p>
+      <p><b>Steam Art Tool</b> 由 <b>A2Z Studio</b> 制作。项目仓库：<a href="https://github.com/A2zStudio/Steam-Art-Tool" onClick={event => { event.preventDefault(); void openUrl('https://github.com/A2zStudio/Steam-Art-Tool') }}>github.com/A2zStudio/Steam-Art-Tool</a></p>
       <p>作者声明：不允许将本项目用于获利，也不允许通过收费、会员、捐赠门槛或其他条件限制他人获取本项目。</p>
       <p className="license-note">许可说明：当前项目代码采用 AGPL-3.0-or-later，该许可证允许其授权范围内的商业使用，并禁止附加与许可证冲突的限制。因此，上述非商业声明表达作者意愿，不能取代或修改 AGPL 对代码授予的权利；第三方组件仍适用各自许可证。</p>
       <p>本软件为独立第三方工具，与 Valve 或 Steam 官方无隶属、认可或担保关系。用户须确保导入、生成和上传的素材拥有相应使用权。软件按现状提供，不对 Steam 页面、接口或平台规则变化造成的结果作保证。</p>

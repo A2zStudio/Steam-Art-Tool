@@ -11,6 +11,4 @@ src-tauri/gen/
 docs/featured-comparison/
 
 third_party/gifsicle/gifsicle-1.99/
-
-src-tauri/vendor/SteamGIFUploader-CN-*.zip
-
+.vs/

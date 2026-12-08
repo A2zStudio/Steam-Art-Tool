@@ -25,11 +25,11 @@ fn version_parts(version: &str) -> Vec<u64> {
 
 #[tauri::command]
 async fn check_for_updates() -> Result<UpdateInfo, String> {
-    let release_url = "https://github.com/A2zStudio/steam-artwork-tool/releases";
+    let release_url = "https://github.com/A2zStudio/Steam-Art-Tool/releases";
     let response = reqwest::Client::builder().timeout(std::time::Duration::from_secs(20))
         .user_agent(concat!("Steam-Art-Tool/", env!("CARGO_PKG_VERSION")))
         .build().map_err(|error| error.to_string())?
-        .get("https://api.github.com/repos/A2zStudio/steam-artwork-tool/releases/latest")
+        .get("https://api.github.com/repos/A2zStudio/Steam-Art-Tool/releases/latest")
         .send().await.map_err(|error| format!("连接 GitHub 失败：{error}"))?;
     let current_version = env!("CARGO_PKG_VERSION").to_string();
     if response.status() == reqwest::StatusCode::NOT_FOUND {
