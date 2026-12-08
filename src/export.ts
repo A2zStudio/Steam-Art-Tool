@@ -1,3 +1,4 @@
+import { checkCanceled } from './generation-task'
 import { loadSettings } from './settings'
 import { GIFEncoder, applyPalette, quantize } from 'gifenc'
 import { unzlibSync, zlibSync } from 'fflate'
@@ -6,7 +7,7 @@ import { canvas, drawCrop, gifFrames, isAnimated, isGifFrame, seek, type Asset }
 import { sizeTarget, type Crop, type Template } from './templates'
 
 export type VideoEncoder = 'original' | 'gifski'
-export type Settings = { format: 'auto' | 'png' | 'jpeg'; fps: number; colors: number; start: number; end: number; encoder?: VideoEncoder; blackWidth?: number; blackStart?: number; blackRegions?: { x: number; width: number }[]; preserveFrames?: boolean; gentle?: boolean; targetBytes?: number; quality?: number; paint?: (ctx: CanvasRenderingContext2D, source: CanvasImageSource) => void }
+export type Settings = { format: 'auto' | 'png' | 'jpeg'; fps: number; colors: number; start: number; end: number; encoder?: VideoEncoder; blackWidth?: number; blackStart?: number; blackRegions?: { x: number; width: number }[]; preserveFrames?: boolean; gentle?: boolean; targetBytes?: number; quality?: number; maxVideoSeconds?: number; signal?: AbortSignal; paint?: (ctx: CanvasRenderingContext2D, source: CanvasImageSource) => void }
 export type Output = { name: string; blob: Blob; width: number; height: number; original: number; format: string }
 const pause = () => new Promise<void>(resolve => setTimeout(resolve, 0))
 const encodeImage = (image: HTMLCanvasElement, type: string, quality?: number) =>
@@ -57,9 +58,9 @@ async function optimizePng(blob: Blob) {
 
 // Shared video schedule and RGBA sampling for both encoders. The old encoder
 // retains its existing size-target retries; gifski consumes one quality-first pass.
-function videoSchedule(start: number, end: number, fps: number) {
-  if (end <= start || start < 0 || end - start > 20.001 || !Number.isFinite(fps) || fps < 1 || fps > 50) {
-    throw new Error('请选择最长 20 秒的片段和 1–50 fps。')
+function videoSchedule(start: number, end: number, fps: number, maxSeconds = 20) {
+  if ((!Number.isFinite(start) || !Number.isFinite(end)) || end <= start || start < 0 || end - start > maxSeconds + .001 || !Number.isFinite(fps) || fps < 1 || fps > 50) {
+    throw new Error(Number.isFinite(maxSeconds) ? `请选择最长 ${maxSeconds} 秒的片段和 1–50 fps。` : '请选择有效的视频片段和 1–50 fps。')
   }
   const duration = Math.max(1, Math.round((end - start) * 100))
   if (duration < 2) throw new Error('视频片段至少需要 0.02 秒。')
@@ -68,19 +69,22 @@ function videoSchedule(start: number, end: number, fps: number) {
 }
 
 async function sampleVideoFrame(ctx: CanvasRenderingContext2D, asset: Asset, template: Template, crop: Crop, seconds: number, settings: Settings) {
+  checkCanceled(settings.signal)
   await seek(asset.video!, seconds)
+  checkCanceled(settings.signal)
   if (settings.paint) settings.paint(ctx, asset.video!)
   else drawCrop(ctx, asset.video!, asset, template, crop)
   return ctx.getImageData(0, 0, template.width, crop.height).data
 }
 
 export async function renderGifski(asset: Asset, template: Template, crop: Crop, settings: Settings, progress: (percent: number) => void): Promise<Output[]> {
+  checkCanceled(settings.signal)
   if (!isTauri()) throw new Error('gifski 需要在 Windows 桌面版中使用。')
   const originalFrames = asset.gif?.frames.filter(isGifFrame)
   const delays = originalFrames?.map(frame => Math.max(2, frame.gce?.delay ?? 0))
   const ticks = delays?.reduce<number[]>((list, delay) => { list.push(list[list.length - 1] + delay); return list }, [0])
   const schedule = ticks ? { count: delays!.length, duration: ticks[ticks.length - 1], tick: (i: number) => ticks[i] }
-    : videoSchedule(settings.start, settings.end, settings.fps)
+    : videoSchedule(settings.start, settings.end, settings.fps, settings.maxVideoSeconds)
   const loop = asset.gif?.frames.find(frame => 'application' in frame && frame.application.id === 'NETSCAPE2.0')
   const blocks = loop && 'application' in loop ? loop.application.blocks : undefined
   const repeat = asset.gif ? (blocks && blocks.length >= 3 ? blocks[1] | blocks[2] << 8 : -1) : 0
@@ -91,8 +95,13 @@ export async function renderGifski(asset: Asset, template: Template, crop: Crop,
     width: template.width, height: crop.height, count: schedule.count, durationCs: schedule.duration, delays, repeat, quality: settings.quality ?? 100,
   })
   let finished = false
+  const cancel = () => { void invoke('gifski_cancel', { id }).catch(() => {}) }
+  settings.signal?.addEventListener('abort', cancel, { once: true })
+  if (settings.signal?.aborted) cancel()
   try {
+    checkCanceled(settings.signal)
     for (let index = 0; index < schedule.count; index++) {
+      checkCanceled(settings.signal)
       let rgba: Uint8ClampedArray
       if (iterator) {
         const frame = iterator.next()
@@ -104,6 +113,7 @@ export async function renderGifski(asset: Asset, template: Template, crop: Crop,
       // Keep each WebView2 POST body small; a full RGBA frame is several MB.
       const bytes = new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength)
       for (let offset = 0; offset < bytes.length; offset += 64 * 1024) {
+        checkCanceled(settings.signal)
         await invoke('gifski_frame', bytes.slice(offset, offset + 64 * 1024).buffer, {
           headers: { 'x-gifski-session': id, 'x-gifski-index': String(index), 'x-gifski-offset': String(offset) },
         })
@@ -113,16 +123,19 @@ export async function renderGifski(asset: Asset, template: Template, crop: Crop,
     }
     const bytes = await invoke<ArrayBuffer>('gifski_finish', { id, abort: false })
     finished = true
+    checkCanceled(settings.signal)
     const stem = asset.name.replace(/\.[^.]+$/, '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').replace(/[. ]+$/, '').slice(0, 80) || 'artwork'
     progress(100)
     return [{ name: `${stem}_featured_artwork_gifski.gif`, blob: new Blob([bytes], { type: 'image/gif' }),
       width: template.width, height: crop.height, original: asset.bytes, format: 'GIF' }]
   } finally {
+    settings.signal?.removeEventListener('abort', cancel)
     if (!finished) await invoke('gifski_finish', { id, abort: true }).catch(() => {})
   }
 }
 
 export async function render(asset: Asset, template: Template, crop: Crop, settings: Settings, progress: (percent: number) => void): Promise<Output[]> {
+  checkCanceled(settings.signal)
   if (asset.video && settings.encoder === 'gifski') return renderGifski(asset, template, crop, settings, progress)
   const full = canvas(template.width, crop.height)
   const ctx = full.getContext('2d', { willReadFrequently: true })!
@@ -159,7 +172,7 @@ export async function render(asset: Asset, template: Template, crop: Crop, setti
   }
   const start = asset.video ? settings.start : 0
   const end = asset.video ? settings.end : asset.duration
-  if (!settings.preserveFrames && (end <= start || end - start > 20.001)) throw new Error('请选择最长 20 秒的片段。较长 GIF 请先缩短。')
+  if (!settings.preserveFrames && (end <= start || end - start > (settings.maxVideoSeconds ?? 20) + .001)) throw new Error('请选择最长 20 秒的片段。较长 GIF 请先缩短。')
   const loop = asset.gif?.frames.find(frame => 'application' in frame && frame.application.id === 'NETSCAPE2.0')
   const loopBytes = loop && 'application' in loop ? loop.application.blocks : undefined
   const repeat = asset.gif ? (loopBytes && loopBytes.length >= 3 ? loopBytes[1] | loopBytes[2] << 8 : -1) : 0
@@ -174,14 +187,16 @@ export async function render(asset: Asset, template: Template, crop: Crop, setti
   ]).filter((item, index, list) => list.findIndex(other => other.fps === item.fps && other.colors === item.colors) === index)
   let result: Output[] = []
   for (const [attempt, { fps, colors }] of retries.entries()) {
+    checkCanceled(settings.signal)
     const originalFrames = settings.preserveFrames ? asset.gif?.frames.filter(isGifFrame) : undefined
     const ticks = originalFrames?.reduce<number[]>((values, frame) => { values.push(values[values.length - 1] + (frame.gce?.delay ?? 0)); return values }, [0])
-    const schedule = ticks ? { count: originalFrames!.length, tick: (i: number) => ticks[i] } : videoSchedule(start, end, fps)
+    const schedule = ticks ? { count: originalFrames!.length, tick: (i: number) => ticks[i] } : videoSchedule(start, end, fps, settings.maxVideoSeconds)
     const count = schedule.count
     const encoders = parts.map(() => GIFEncoder())
     const iterator = asset.gif ? gifFrames(asset) : undefined
     let gifFrame = iterator?.next()
     for (let index = 0; index < count; index++) {
+      checkCanceled(settings.signal)
       const tick = schedule.tick(index)
       const nextTick = schedule.tick(index + 1)
       const seconds = start + tick / 100

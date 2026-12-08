@@ -1,3 +1,4 @@
+import { useGenerationTask } from './generation-task'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
@@ -68,6 +69,8 @@ function WorkshopPreview({ asset, config, busy, locked, change }: { asset: Asset
   </section>
 }
 export function WorkshopEditor({ asset, busy, work }: { asset: Asset; busy: boolean; work: (value: 'import' | 'export' | 'save' | undefined) => void }) {
+  const generation = useGenerationTask()
+  const longClipDialog = useRef<HTMLDialogElement>(null)
   const [config, setConfig] = useState<WorkshopConfig>(initial)
   const [savedPresets, setSavedPresets] = useState<Record<WorkshopPreset, WorkshopConfig>>(() => Object.fromEntries(Object.entries(workshopDefaults).map(([preset, value]) => [preset, { ...initial(), ...value, preset }])) as Record<WorkshopPreset, WorkshopConfig>)
   const [locked, setLocked] = useState(true), [encoder, setEncoder] = useState<VideoEncoder>('gifski')
@@ -96,11 +99,17 @@ export function WorkshopEditor({ asset, busy, work }: { asset: Asset; busy: bool
     }, 180)
     return () => { cancelled = true; clearTimeout(timer) }
   }, [asset, config, key, format, animated, busy])
-  async function generate() {
+  async function generate(confirmed = false) {
     if (busy) return
+    if (asset.video && (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end > asset.duration + .001 || end <= start)) {
+      setNotice('请选择视频时长范围内有效的起点与终点。'); return
+    }
+    if (asset.video && end - start > 60 && !confirmed) {
+      longClipDialog.current?.showModal(); return
+    }
     work('export'); setNotice(''); setProgress(0)
     try {
-      const result = await renderWorkshop(asset, config, mode, settings, setProgress)
+      const result = await generation.run((signal, report) => renderWorkshop(asset, config, mode, { ...settings, signal }, report), setProgress)
       setGenerated({ key, files: result })
       setNotice(!native && result.some(file => file.blob.size >= workshopLimit) ? '部分文件仍超过 5 MiB，已保留较高画质。可缩短片段或主动调整帧率、画布后重试；不会强行降质。' : '五张文件已生成。')
     } catch (error) { setNotice(error instanceof Error ? error.message : String(error)) }
@@ -114,6 +123,12 @@ export function WorkshopEditor({ asset, busy, work }: { asset: Asset; busy: bool
     finally { work(undefined) }
   }
   return <div className="editor workshop-editor">
+    <dialog ref={longClipDialog} aria-labelledby="workshop-long-clip-title">
+      <h2 id="workshop-long-clip-title">生成较长片段？</h2>
+      <p>当前片段 {(end - start).toFixed(1)} 秒，超过 60 秒。生成五张 GIF 可能耗时较长，占用更多内存，文件也可能超过 5 MiB。</p>
+      <button autoFocus className="secondary" onClick={() => longClipDialog.current?.close()}>返回调整</button>
+      <button className="primary" onClick={() => { longClipDialog.current?.close(); void generate(true) }}>继续生成</button>
+    </dialog>
     <aside className="controls"><h2>创意工坊展柜</h2><div className="meta"><b>{asset.name}</b><span>{asset.width} × {asset.height} · {asset.format}</span><span>{size(asset.bytes)}</span>{animated && <span>{asset.duration.toFixed(2)} 秒{asset.gif && ` · ${asset.frames} 帧`}</span>}</div>
       <fieldset disabled={busy}><legend>画布模板（社区）</legend>
         <label>模板<select aria-label="Workshop 画布模板" value={config.preset} onChange={event => { update(savedPresets[event.target.value as WorkshopPreset]); setLocked(true) }}>
@@ -141,13 +156,13 @@ export function WorkshopEditor({ asset, busy, work }: { asset: Asset; busy: bool
           {native ? <p>原始帧与颜色，1:1 裁切，不限大小。</p> : <label>GIF 编码器<select aria-label="Workshop GIF 编码器" value={encoder} onChange={event => setEncoder(event.target.value as VideoEncoder)}><option value="gifski" disabled={!isTauri()}>gifski（高质量，默认）</option><option value="original">原有编码器</option></select></label>}
           {asset.video && <><label>起点（秒）<input aria-label="Workshop 视频起点" type="number" min="0" max={asset.duration} step=".1" value={start} onChange={event => setStart(+event.target.value)} /></label>
             <label>终点（秒）<input aria-label="Workshop 视频终点" type="number" min="0" max={asset.duration} step=".1" value={end} onChange={event => setEnd(+event.target.value)} /></label>
-            <label>帧率（fps）<input aria-label="Workshop 视频帧率" type="number" min="1" max="50" value={fps} onChange={event => setFps(Math.max(1, Math.min(50, +event.target.value || 15)))} /></label><small>片段最长 20 秒。</small></>}
+            <label>帧率（fps）<input aria-label="Workshop 视频帧率" type="number" min="1" max="50" value={fps} onChange={event => setFps(Math.max(1, Math.min(50, +event.target.value || 15)))} /></label><small>可自定义片段时长，超过 60 秒需确认。</small></>}
           {asset.gif && !native && <small>高质量编码会重新量化颜色。</small>}
           {mode === 'compress' && <p>超限后保留画质，可手动调整。</p>}
         </>}
       </fieldset>
       {animated && <button className="primary" disabled={busy} onClick={() => void generate()}>{native ? '生成五张原生 GIF' : '生成五张 GIF'}</button>}
-      {busy && <progress value={progress} max="100" />}{notice && <p role="status" className="warning">{notice}</p>}
+      {generation.active && <button className="secondary" disabled={generation.canceling} onClick={() => generation.cancel()}>{generation.canceling ? '正在取消…' : '取消任务'}</button>}{busy && <progress value={progress} max="100" />}{notice && <p role="status" className="warning">{notice}</p>}
       {!animated && preparing && <p>正在更新五张图片…</p>}
       {files.map((file, i) => <div className="file-result" key={file.name}><strong>{file.name}</strong><span>{file.width} × {file.height} px · {size(file.blob.size)}</span><small className={native || file.blob.size < workshopLimit ? 'good' : 'warning'}>{native ? '原生画质 · 不限制大小' : file.blob.size < workshopLimit ? '低于 5 MiB（5.24 MB）' : '超过 5 MiB，需进一步调整'}</small><button className="secondary" disabled={busy} onClick={() => void save(file)}>保存第 {i + 1} 张</button></div>)}
       <button className="primary" disabled={busy || files.length !== 5} onClick={() => void save()}>ZIP 打包五张图片</button>

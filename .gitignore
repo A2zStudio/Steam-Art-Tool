@@ -12,3 +12,5 @@ rustup-init.exe
 npm-probe.json
 src-tauri/gen/
 docs/featured-comparison/
+
+src-tauri/vendor/SteamGIFUploader-CN-*.zip

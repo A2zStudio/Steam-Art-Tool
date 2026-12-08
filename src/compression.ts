@@ -63,6 +63,7 @@ export class CompressionTask {
         decoded.push(output)
         outputs.push({ name, blob, width: file.meta.width, height: file.meta.height, format: 'GIF', original: file.before })
       }
+      this.check()
       return { report, assets: decoded, outputs }
     } catch (error) { decoded.forEach(releaseCompressionAsset); throw error }
     finally { polling = false; if (timer) clearInterval(timer); if (this.id) await invoke('gifsicle_close', { id: this.id }).catch(() => {}) }

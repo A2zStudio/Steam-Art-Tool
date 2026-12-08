@@ -1,3 +1,4 @@
+import { useGenerationTask } from './generation-task'
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { automaticArtwork, fitArtwork, constrainArtwork, artworkRegion, paintArtwork } from './artwork'
 import { artworkZip, renderArtwork } from './artwork-export'
@@ -8,6 +9,7 @@ import { isTauri } from '@tauri-apps/api/core'
 const bytes = (value: number) => `${(value / 1_000_000).toFixed(2)} MB`
 
 export function ArtworkEditor({ asset, busy, work }: { asset: Asset; busy: boolean; work: (state: 'export' | 'save' | undefined) => void }) {
+  const generation = useGenerationTask()
   const [pageWidth, setPageWidth] = useState(1920)
   const [pageDraft, setPageDraft] = useState('1920')
   const [tiled, setTiled] = useState(asset.tiled)
@@ -91,8 +93,9 @@ export function ArtworkEditor({ asset, busy, work }: { asset: Asset; busy: boole
       y: drag.current.crop.y + (event.clientY - drag.current.y) * displayHeight / box.height })
   }
   async function generate() {
+    if (busy) return
     work('export'); setNotice(''); setProgress(0)
-    try { setGenerated({ key, files: await renderArtwork(asset, crop, black, tiled, native, settings, setProgress) }) }
+    try { setGenerated({ key, files: await generation.run((signal, report) => renderArtwork(asset, crop, black, tiled, native, { ...settings, signal }, report), setProgress) }) }
     catch (error) { setNotice(String(error)) } finally { work(undefined) }
   }
   async function save(file?: Output) {
@@ -124,7 +127,7 @@ export function ArtworkEditor({ asset, busy, work }: { asset: Asset; busy: boole
     <aside className="results"><h2>导出两张图片</h2><div className="export-meta"><span>大图 506 × {crop.height} px</span><span>小图 100 × {crop.height} px</span></div>
       {asset.gif && <fieldset disabled={busy}><legend>GIF 导出</legend><label><input type="radio" checked={native} onChange={() => setNative(true)} />原生画质导出</label><label><input type="radio" checked={!native} onChange={() => setNative(false)} />现有压缩导出</label><small>原始帧与颜色，1:1 裁切，不限大小。</small></fieldset>}
       {asset.video && <fieldset disabled={busy}><legend>视频 GIF 编码器</legend><select value={encoder} onChange={e => setEncoder(e.target.value as VideoEncoder)}><option value="original">原有编码器</option><option value="gifski" disabled={!isTauri()}>gifski（高质量编码，默认）</option></select></fieldset>}
-      {isAnimated(asset) && <><label>帧率（压缩／视频）<input type="number" min="1" max="50" disabled={busy || (!!asset.gif && native)} value={fps} onChange={e => setFps(Math.max(1, Math.min(50, +e.target.value || 15)))} /></label><button className="primary" disabled={busy} onClick={() => void generate()}>生成双图</button>{busy && <progress value={progress} max="100" />}</>}
+      {isAnimated(asset) && <><label>帧率（压缩／视频）<input type="number" min="1" max="50" disabled={busy || (!!asset.gif && native)} value={fps} onChange={e => setFps(Math.max(1, Math.min(50, +e.target.value || 15)))} /></label><button className="primary" disabled={busy} onClick={() => void generate()}>生成双图</button>{generation.active && <button className="secondary" disabled={generation.canceling} onClick={() => generation.cancel()}>{generation.canceling ? '正在取消…' : '取消任务'}</button>}{busy && <progress value={progress} max="100" />}</>}
       {notice && <p className="warning" role="alert">{notice}</p>}
       {files?.map(file => <div className="file-result" key={file.name}><strong>{file.name}</strong><span>{file.width} × {file.height} · {bytes(file.blob.size)}</span><span className={asset.gif && native || (!!asset.video && encoder === 'gifski') || file.blob.size < sizeTarget ? 'good' : 'warning'}>{asset.gif && native ? '原生画质 · 不限体积' : asset.video && encoder === 'gifski' ? 'gifski 高质量 · 不限 5 MB' : file.blob.size < sizeTarget ? '体积符合目标' : '超过上传体积目标'}</span><button disabled={busy} onClick={() => void save(file)}>保存{file.width === 506 ? '大图' : '小图'}</button></div>)}
       {files && <button className="primary" disabled={busy} onClick={() => void save()}>ZIP 打包两张图片</button>}

@@ -29,12 +29,12 @@ export async function renderWorkshop(asset: Asset, config: WorkshopConfig, mode:
     if (!plan.black && plan.slices.every(slice => slice.x - transform.x >= 0 && slice.x + slice.width - transform.x <= asset.width) && transform.y <= 0 && plan.height - transform.y <= asset.height) {
       const files: Output[] = []
       for (const [i, slice] of plan.slices.entries()) files.push(await renderNativeGifRegion(asset,
-        { x: slice.x - transform.x, y: -transform.y, width: slice.width, height: plan.height }, value => progress((i * 100 + value) / 5)))
+        { x: slice.x - transform.x, y: -transform.y, width: slice.width, height: plan.height }, value => progress((i * 100 + value) / 5), settings.signal))
       return rename(files)
     }
-    return rename(await renderExactGif(asset, plan, plan.height, paint, progress))
+    return rename(await renderExactGif(asset, plan, plan.height, paint, progress, settings.signal))
   }
-  const shared = { ...settings, paint, blackRegions: plan.black ? plan.slices.map(slice => ({ x: slice.x + slice.width - plan.black, width: plan.black })) : undefined, preserveFrames: !!asset.gif, gentle: true, targetBytes: workshopLimit }
+  const shared = { ...settings, maxVideoSeconds: Infinity, paint, blackRegions: plan.black ? plan.slices.map(slice => ({ x: slice.x + slice.width - plan.black, width: plan.black })) : undefined, preserveFrames: !!asset.gif, gentle: true, targetBytes: workshopLimit }
   if ((asset.gif || asset.video) && settings.encoder === 'gifski') {
     let outputs: Output[] = []
     for (const [attempt, quality] of (mode === 'compress' ? [100, 95, 90] : [100]).entries()) {
@@ -44,7 +44,7 @@ export async function renderWorkshop(asset: Asset, config: WorkshopConfig, mode:
       const encoded = await loadAsset(files[0].blob, 'Workshop.gif')
       try {
         outputs = []
-        for (const slice of plan.slices) outputs.push(await renderNativeGifRegion(encoded, { x: slice.x, y: 0, width: slice.width, height: plan.height }, () => {}))
+        for (const slice of plan.slices) outputs.push(await renderNativeGifRegion(encoded, { x: slice.x, y: 0, width: slice.width, height: plan.height }, () => {}, settings.signal))
       } finally { URL.revokeObjectURL(encoded.url) }
       if (outputs.every(file => file.blob.size < workshopLimit)) break
     }

@@ -1,3 +1,4 @@
+import { useGenerationTask } from './generation-task'
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type PointerEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke, isTauri } from '@tauri-apps/api/core'
@@ -9,6 +10,7 @@ import { automaticCrop, backgroundLayout, constrainCrop, cropRectangle, featured
 import { ArtworkEditor } from './artwork-editor'
 import { WorkshopEditor } from './workshop-editor'
 import { CompressionPage } from './compression-page'
+import { PluginPage } from './plugin-page'
 import { SettingsPage } from './settings-page'
 import { applyTheme, loadSettings, syncWindowCloseAction } from './settings'
 import { displaySteamLinks, downloadError, type SteamLink, type SteamResult } from './steam-links'
@@ -141,10 +143,11 @@ function Preview({ asset, crop, locked, busy, change }: {
 }
 
 function App() {
+  const generation = useGenerationTask()
   const input = useRef<HTMLInputElement>(null)
   const [asset, setAsset] = useState<Asset>()
   const [link, setLink] = useState('')
-  const [showcase, setShowcase] = useState<'featured' | 'artwork' | 'workshop' | 'settings' | 'compression'>('featured')
+  const [showcase, setShowcase] = useState<'featured' | 'artwork' | 'workshop' | 'settings' | 'compression' | 'plugin'>('featured')
   const [searchResult, setSearchResult] = useState<SteamResult>()
   const [downloadStates, setDownloadStates] = useState<Record<string, DownloadState>>({})
   const [materialType, setMaterialType] = useState<'static' | 'animated'>('static')
@@ -298,9 +301,9 @@ function App() {
     setProgress(0)
     setNotice('')
     try {
-      const file = asset.format === 'GIF'
-        ? await renderNativeGif(asset, crop, setProgress)
-        : (await render(asset, featuredTemplate, crop, exportSettings(asset, encoder, fps), setProgress))[0]
+      const file = await generation.run(async (signal, report) => asset.format === 'GIF'
+        ? await renderNativeGif(asset, crop, report, signal)
+        : (await render(asset, featuredTemplate, crop, { ...exportSettings(asset, encoder, fps), signal }, report))[0], setProgress)
       setGenerated({ asset, crop, file, encoder, fps })
       setStatus(asset.format === 'GIF' ? '已生成原生画质 GIF，保留原始帧数、逐帧延时和颜色。'
         : highQualityVideo ? '已使用 gifski 高质量编码生成 GIF。' : '已生成精选艺术作品动图。')
@@ -342,7 +345,7 @@ function App() {
 
   return <main onDragOver={event => event.preventDefault()} onDrop={event => {
     event.preventDefault()
-    if (showcase !== 'settings' && showcase !== 'compression') void localFile(event.dataTransfer.files[0])
+    if (showcase !== 'settings' && showcase !== 'compression' && showcase !== 'plugin') void localFile(event.dataTransfer.files[0])
   }}>
     <input type="file" hidden ref={input} accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm"
       onChange={event => {
@@ -350,11 +353,12 @@ function App() {
         event.currentTarget.value = ''
         void localFile(file)
       }} />
-    <header><div className="brand">Steam Artwork Tool</div><span>{({ featured: '精选艺术作品', artwork: '艺术作品展柜', workshop: '创意工坊展柜', settings: '设置', compression: 'GIF 压缩' })[showcase]}</span><button className={showcase === 'settings' ? 'primary' : 'secondary'} disabled={busy} aria-pressed={showcase === 'settings'} onClick={() => setShowcase('settings')}>设置</button></header>
+    <header><div className="brand">Steam Artwork Tool</div><span>{({ featured: '精选艺术作品', artwork: '艺术作品展柜', workshop: '创意工坊展柜', settings: '设置', compression: 'GIF 压缩', plugin: '获取插件' })[showcase]}</span><button className={showcase === 'settings' ? 'primary' : 'secondary'} disabled={busy} aria-pressed={showcase === 'settings'} onClick={() => setShowcase('settings')}>设置</button><button className={showcase === 'plugin' ? 'primary' : 'secondary'} disabled={busy} aria-pressed={showcase === 'plugin'} onClick={() => setShowcase('plugin')}>获取插件</button></header>
     <nav className="showcase-tabs" aria-label="展柜模式"><button disabled={busy} className={showcase === 'featured' ? 'primary' : 'secondary'} aria-pressed={showcase === 'featured'} onClick={() => setShowcase('featured')}>精选艺术作品</button><button disabled={busy} className={showcase === 'artwork' ? 'primary' : 'secondary'} aria-pressed={showcase === 'artwork'} onClick={() => setShowcase('artwork')}>艺术作品展柜</button><button disabled={busy} className={showcase === 'workshop' ? 'primary' : 'secondary'} aria-pressed={showcase === 'workshop'} onClick={() => setShowcase('workshop')}>创意工坊展柜</button><button disabled={busy} className={showcase === 'compression' ? 'primary' : 'secondary'} aria-pressed={showcase === 'compression'} onClick={() => setShowcase('compression')}>GIF 压缩</button></nav>
     <div hidden={showcase !== 'compression'}><CompressionPage busy={busy} work={setWorking} active={showcase === 'compression'} /></div>
+    <div hidden={showcase !== 'plugin'}><PluginPage busy={busy} work={setWorking} /></div>
     <div hidden={showcase !== 'settings'}><SettingsPage busy={busy} work={setWorking} /></div>
-    <div hidden={showcase === 'settings' || showcase === 'compression'}>
+    <div hidden={showcase === 'settings' || showcase === 'compression' || showcase === 'plugin'}>
     <div className={asset ? 'import-bar' : 'welcome'}>
       {!asset && <h1>{showcase === 'workshop' ? '创意工坊展柜' : '导入背景'}</h1>}
       <form onSubmit={steamImport}>
@@ -390,7 +394,7 @@ function App() {
       {status && <span>{status}</span>}{notice && <div className="warning download-error"><div className="error-text">{notice}</div>
 
       </div>}
-      {working === 'export' && <progress max="100" value={progress} />}
+      {working === 'export' && showcase === 'featured' && <><progress max="100" value={progress} /><button className="secondary" disabled={generation.canceling} onClick={() => generation.cancel()}>{generation.canceling ? '正在取消…' : '取消任务'}</button></>}
     </div>}
     {asset && crop && showcase === 'featured' && <div className="editor">
       <aside className="controls">

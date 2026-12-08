@@ -15,7 +15,7 @@ export async function renderArtwork(asset: Asset, crop: Crop, black: number, til
     try {
       const outputs: Output[] = []
       for (const slice of artworkTemplate.slices) {
-        const file = await renderNativeGifRegion(encoded, { x: slice.x, y: 0, width: slice.width, height: crop.height }, () => {})
+        const file = await renderNativeGifRegion(encoded, { x: slice.x, y: 0, width: slice.width, height: crop.height }, () => {}, settings.signal)
         outputs.push({ ...file, name: `${slice.name}_gifski.gif` })
       }
       return outputs
@@ -29,7 +29,7 @@ export async function renderArtwork(asset: Asset, crop: Crop, black: number, til
   if (!black && !tiled) {
     const outputs: Output[] = []
     for (const [index, slice] of artworkTemplate.slices.entries()) {
-      const file = await renderNativeGifRegion(asset, { x: x + slice.x, y, width: slice.width, height: crop.height }, v => progress((index * 100 + v) / 2))
+      const file = await renderNativeGifRegion(asset, { x: x + slice.x, y, width: slice.width, height: crop.height }, v => progress((index * 100 + v) / 2), settings.signal)
       outputs.push({ ...file, name: `${slice.name}_native.gif` })
     }
     return outputs
@@ -39,7 +39,7 @@ export async function renderArtwork(asset: Asset, crop: Crop, black: number, til
   return renderExactGif(asset, artworkTemplate, crop.height, (ctx, source) => {
     const snapped = { ...crop, x: x + 307.5, y: y + crop.height / 2 }
     paintArtwork(ctx, source, asset, snapped, black, tiled)
-  }, progress)
+  }, progress, settings.signal)
 }
 export async function artworkZip(files: Output[]) {
   const entries: Record<string, Uint8Array> = {}

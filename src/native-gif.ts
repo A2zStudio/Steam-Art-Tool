@@ -1,3 +1,4 @@
+import { checkCanceled } from './generation-task'
 import { decompressFrame } from 'gifuct-js'
 import { GIFEncoder } from 'gifenc'
 import { isGifFrame, type Asset } from './media'
@@ -13,11 +14,11 @@ export function nativeGifRectangle(asset: Asset, crop: Crop) {
     height: Math.max(1, Math.min(asset.height - y, Math.round(region.height))) }
 }
 
-export async function renderNativeGif(asset: Asset, crop: Crop, progress: (value: number) => void): Promise<Output> {
-  return renderNativeGifRegion(asset, nativeGifRectangle(asset, crop), progress)
+export async function renderNativeGif(asset: Asset, crop: Crop, progress: (value: number) => void, signal?: AbortSignal): Promise<Output> {
+  return renderNativeGifRegion(asset, nativeGifRectangle(asset, crop), progress, signal)
 }
 
-export async function renderNativeGifRegion(asset: Asset, region: Rectangle, progress: (value: number) => void): Promise<Output> {
+export async function renderNativeGifRegion(asset: Asset, region: Rectangle, progress: (value: number) => void, signal?: AbortSignal): Promise<Output> {
   if (!asset.gif || !asset.gifBytes) throw new Error('请先导入 GIF。')
   const original = asset.gifBytes
   const frames = asset.gif.frames.filter(isGifFrame)
@@ -41,6 +42,7 @@ export async function renderNativeGifRegion(asset: Asset, region: Rectangle, pro
     throw new Error('GIF 数据块不完整。')
   }
   while (position < original.length) {
+    checkCanceled(signal)
     const start = position
     const block = original[position++]
     if (block === 0x3b) break

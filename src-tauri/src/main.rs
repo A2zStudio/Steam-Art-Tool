@@ -1,12 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod steam;
+mod plugin_package;
 mod window_close;
 mod output;
 mod compression;
 use compression::{AssessmentState,assessment_begin,assessment_get,assessment_close,CompressionState,gifsicle_begin,gifsicle_upload,gifsicle_run,gifsicle_status,gifsicle_cancel,gifsicle_result,gifsicle_close};
 mod gifski_encoder;
-use gifski_encoder::{EncoderState, gifski_begin, gifski_frame, gifski_finish};
+use gifski_encoder::{EncoderState, gifski_cancel, gifski_begin, gifski_frame, gifski_finish};
 
 use std::{collections::HashMap, sync::{Mutex, atomic::{AtomicBool, Ordering}}};
 use tauri::Manager;
@@ -122,7 +123,7 @@ fn main() {
         .manage(AssessmentState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![set_close_action, exit_app, resolve_steam, download_steam, import_steam, take_steam_file, save_output, choose_download_directory, gifski_begin, gifski_frame, gifski_finish, gifsicle_begin, gifsicle_upload, gifsicle_run, gifsicle_status, gifsicle_cancel, gifsicle_result, gifsicle_close,assessment_begin,assessment_get,assessment_close])
+        .invoke_handler(tauri::generate_handler![plugin_package::get_plugin_package, plugin_package::plugin_package_available, plugin_package::open_plugin_browser, set_close_action, exit_app, resolve_steam, download_steam, import_steam, take_steam_file, save_output, choose_download_directory, gifski_cancel, gifski_begin, gifski_frame, gifski_finish, gifsicle_begin, gifsicle_upload, gifsicle_run, gifsicle_status, gifsicle_cancel, gifsicle_result, gifsicle_close,assessment_begin,assessment_get,assessment_close])
         .run(tauri::generate_context!())
         .expect("Steam Artwork Tool failed to start");
 }

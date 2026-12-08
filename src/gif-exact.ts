@@ -1,9 +1,10 @@
+import { checkCanceled } from './generation-task'
 import { GIFEncoder } from 'gifenc'
 import { canvas, gifFrames, isGifFrame, type Asset } from './media'
 import type { Output } from './export'
 import type { Template } from './templates'
 export async function renderExactGif(asset: Asset, template: Template, height: number,
-  paint: (ctx: CanvasRenderingContext2D, source: CanvasImageSource) => void, progress: (value: number) => void): Promise<Output[]> {
+  paint: (ctx: CanvasRenderingContext2D, source: CanvasImageSource) => void, progress: (value: number) => void, signal?: AbortSignal): Promise<Output[]> {
   if (!asset.gif) throw new Error('请先导入 GIF。')
   const surface = canvas(template.width, height), ctx = surface.getContext('2d', { willReadFrequently: true })!
   const frames = asset.gif.frames.filter(isGifFrame)
@@ -14,6 +15,7 @@ export async function renderExactGif(asset: Asset, template: Template, height: n
   const encoders = template.slices.map(() => GIFEncoder())
   let frameIndex = 0
   for (const { composite } of gifFrames(asset)) {
+    checkCanceled(signal)
     paint(ctx, composite)
     for (const [index, slice] of template.slices.entries()) {
       const rgba = ctx.getImageData(slice.x, 0, slice.width, height).data

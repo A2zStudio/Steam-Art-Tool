@@ -1,9 +1,13 @@
 use gifski::{collector::{ImgVec, RGBA8}, Collector, Settings};
-use std::{sync::{atomic::{AtomicU64, Ordering}, Mutex}, thread::JoinHandle};
+use std::{sync::{atomic::{AtomicU64, AtomicBool, Ordering}, Arc, Mutex}, thread::JoinHandle};
 use tauri::ipc::{InvokeBody, Request, Response};
 
 #[derive(Default)]
-pub struct EncoderState(Mutex<Option<Session>>);
+pub struct EncoderState(Mutex<Option<Session>>, Mutex<std::collections::HashMap<String, Arc<AtomicBool>>>);
+struct CancelProgress(Arc<AtomicBool>);
+impl gifski::progress::ProgressReporter for CancelProgress {
+    fn increase(&mut self) -> bool { !self.0.load(Ordering::Relaxed) }
+}
 
 struct Session {
     id: String,
@@ -15,6 +19,7 @@ struct Session {
     next: usize,
     pending: Vec<u8>,
     collector: Collector,
+    canceled: Arc<AtomicBool>,
     writer: JoinHandle<Result<tempfile::NamedTempFile, String>>,
 }
 
@@ -26,8 +31,8 @@ impl EncoderState {
 
     fn begin_timed(&self, width: usize, height: usize, count: usize, duration_cs: u32,
         delays: Option<Vec<u32>>, repeat: Option<i32>, quality: Option<u8>) -> Result<String, String> {
-        if !(1..=4096).contains(&width) || !(1..=2000).contains(&height) || !(1..=5000).contains(&count)
-            || !(2..=60000).contains(&duration_cs) || width * height > 8_000_000 || count * 2 > duration_cs as usize {
+        if !(1..=4096).contains(&width) || !(1..=2000).contains(&height) || count == 0
+            || duration_cs < 2 || width * height > 8_000_000 || count > duration_cs as usize / 2 {
             return Err("gifski 的尺寸、帧数或时长无效。".into());
         }
         let ticks = if let Some(delays) = delays {
@@ -55,15 +60,18 @@ impl EncoderState {
         // In gifski 1.34, quality initializes both motion and lossy quality.
         // Default features (including gifsicle lossy optimization) are disabled.
         // Writer must run concurrently: Collector's bounded queue applies backpressure.
+        let canceled = Arc::new(AtomicBool::new(false));
+        let writer_cancel = canceled.clone();
         let worker = std::thread::Builder::new().name("gifski-writer".into()).spawn(move || {
             let mut file = tempfile::NamedTempFile::new().map_err(|e| format!("无法创建 GIF 临时文件：{e}"))?;
-            writer.write(file.as_file_mut(), &mut gifski::progress::NoProgress {})
+            writer.write(file.as_file_mut(), &mut CancelProgress(writer_cancel))
                 .map_err(|e| format!("gifski 编码失败：{e}"))?;
             Ok(file)
         }).map_err(|e| format!("无法启动 gifski 工作线程：{e}"))?;
         static SEQUENCE: AtomicU64 = AtomicU64::new(1);
         let id = SEQUENCE.fetch_add(1, Ordering::Relaxed).to_string();
-        *active = Some(Session { id: id.clone(), width, height, count, duration_cs, ticks, next: 0, pending: Vec::new(), collector, writer: worker });
+        self.1.lock().map_err(|_| "无法访问取消标记")?.insert(id.clone(), canceled.clone());
+        *active = Some(Session { id: id.clone(), width, height, count, duration_cs, ticks, next: 0, pending: Vec::new(), collector, canceled, writer: worker });
         Ok(id)
     }
 
@@ -101,13 +109,25 @@ impl EncoderState {
     fn finish(&self, id: &str, abort: bool) -> Result<Vec<u8>, String> {
         let job = self.take(id)?;
         let complete = job.next == job.count;
+        if abort { job.canceled.store(true, Ordering::Relaxed); }
         drop(job.collector); // signals end of input and unblocks the writer
-        let result = job.writer.join().map_err(|_| "gifski 工作线程意外结束")?;
+        let joined = job.writer.join();
+        if let Ok(mut flags) = self.1.lock() { flags.remove(id); }
+        let result = joined.map_err(|_| "gifski 工作线程意外结束")?;
         if abort { return Ok(Vec::new()); }
+        if job.canceled.load(Ordering::Relaxed) { return Err("任务已取消。".into()); }
         if !complete { return Err("gifski 输入帧不完整。".into()); }
         let file = result?;
         std::fs::read(file.path()).map_err(|e| format!("无法读取 gifski 成品：{e}"))
     }
+}
+
+#[tauri::command]
+pub fn gifski_cancel(state: tauri::State<'_, EncoderState>, id: String) -> Result<(), String> {
+    if let Some(flag) = state.1.lock().map_err(|_| "无法访问取消标记")?.get(&id) {
+        flag.store(true, Ordering::Relaxed);
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -183,6 +203,22 @@ mod tests {
         let mut delays = Vec::new();
         while let Some(frame) = decoder.read_next_frame().unwrap() { delays.push(frame.delay); }
         assert_eq!(delays, [7, 13, 4]);
+    }
+
+    #[test]
+    fn cancellation_stops_progress_and_releases_session() {
+        use gifski::progress::ProgressReporter;
+        let encoder = EncoderState::default();
+        let id = encoder.begin(8, 8, 3, 20).unwrap();
+        let flag = encoder.1.lock().unwrap().get(&id).unwrap().clone();
+        let mut reporter = CancelProgress(flag.clone());
+        assert!(reporter.increase());
+        flag.store(true, Ordering::Relaxed);
+        assert!(!reporter.increase());
+        encoder.finish(&id, true).unwrap();
+        assert!(encoder.1.lock().unwrap().is_empty());
+        let next = encoder.begin(8, 8, 3, 20).unwrap();
+        encoder.finish(&next, true).unwrap();
     }
 
     #[test]
