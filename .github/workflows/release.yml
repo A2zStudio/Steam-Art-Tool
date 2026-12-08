@@ -59,7 +59,7 @@ jobs:
             $body = @{
               tag_name = $tag
               name = "Steam Art Tool $version"
-              body = 'Windows x64 版本，包含 EXE、便携包与对应源码。'
+              body = ''
               draft = $false
               prerelease = $false
             } | ConvertTo-Json
