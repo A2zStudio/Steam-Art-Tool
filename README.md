@@ -2,7 +2,7 @@
 
 当前支持 **Featured Artwork（精选艺术作品）**、**Artwork Showcase（普通艺术作品展柜）** 与 **创意工坊展柜**。三个展柜在顶部独立切换，五图 GIF 自动完成 HEX 兼容处理。展柜共用 Steam.Style 背景导入和本地素材处理；精选展柜核心坐标算法保持原样。
 
-Windows x64 正式版资产见 GitHub Releases，包含安装程序、便携包及对应源码。日常开发更新仍只编译 EXE；只有正式发行时才生成完整发布资产。
+Windows x64 正式版资产见 GitHub Releases，包含 EXE、便携包及对应源码；安装程序在构建工具可用时一并提供。日常开发更新仍只编译 EXE。
 
 MP4/WebM 导入后，右侧「视频转 GIF」可以选择「gifski（高质量编码，默认）」或「原有编码器」。两者共用 WebView2 视频解码、Featured 裁切和帧率设置（默认 15 fps，范围 1–50 fps）。gifski 使用质量 100，不进行 5 MB 限重重试；视频到 GIF 仍存在 GIF 格式本身的颜色量化，不能称为视频无损导出。已有 GIF 的原生画质裁切独立保留。
 

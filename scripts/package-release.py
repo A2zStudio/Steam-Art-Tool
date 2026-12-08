@@ -12,7 +12,8 @@ release.mkdir(parents=True, exist_ok=True)
 exe = root / 'src-tauri/target/release/steam-artwork-tool.exe'
 installer = root / f'src-tauri/target/release/bundle/nsis/Steam Art Tool_{version}_x64-setup.exe'
 shutil.copy2(exe, release / 'Steam Art Tool.exe')
-shutil.copy2(installer, release / installer.name)
+if installer.is_file():
+    shutil.copy2(installer, release / installer.name)
 runtime_files = ['Steam Art Tool.exe', 'LICENSE', 'SOURCE.txt', 'THIRD-PARTY-NOTICES.txt']
 for name in runtime_files[1:]:
     shutil.copy2(root / name, release / name)
@@ -30,7 +31,8 @@ portable = release / f'SteamArtworkTool-{version}-windows-x64-portable.zip'
 with zipfile.ZipFile(portable, 'w', zipfile.ZIP_DEFLATED, compresslevel=9, strict_timestamps=False) as archive:
     for name in runtime_files:
         archive.write(release / name, name)
-assert installer.stat().st_size < 100_000_000
+if installer.is_file():
+    assert installer.stat().st_size < 100_000_000
 assert portable.stat().st_size < 100_000_000
 
 source = release / f'SteamArtworkTool-{version}-corresponding-source.zip'
@@ -62,6 +64,10 @@ files = [p for p in sorted(release.rglob('*')) if p.is_file() and p.name != 'SHA
 with (release / 'SHA256SUMS.txt').open('w', encoding='utf-8') as output:
     for path in files:
         output.write(hashlib.sha256(path.read_bytes()).hexdigest() + '  ' + path.relative_to(release).as_posix() + '\n')
-for path in [installer, portable, source]:
+for path in [portable, source]:
     print(path.name, path.stat().st_size, 'bytes', flush=True)
+if installer.is_file():
+    print(installer.name, installer.stat().st_size, 'bytes', flush=True)
+else:
+    print('NSIS installer omitted; Tauri could not download the NSIS toolchain.', flush=True)
 print('Portable unpacked:', sum((release / name).stat().st_size for name in runtime_files), 'bytes', flush=True)
