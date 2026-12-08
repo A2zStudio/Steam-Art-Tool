@@ -45,7 +45,7 @@ with zipfile.ZipFile(source, 'w', zipfile.ZIP_DEFLATED, compresslevel=6, strict_
     for name in ['README.md', 'LICENSE', 'SOURCE.txt', 'THIRD-PARTY-NOTICES.txt', 'package.json',
                  'package-lock.json', 'index.html', 'tsconfig.json', 'vite.config.ts', '.gitignore']:
         archive.write(root / name, name)
-    for directory in ['src', 'src-tauri', 'scripts', 'docs', 'licenses', 'node_modules']:
+    for directory in ['.github', 'src', 'src-tauri', 'scripts', 'docs', 'licenses', 'node_modules']:
         for path in sorted((root / directory).rglob('*')):
             relative = path.relative_to(root)
             if directory == 'src-tauri' and len(relative.parts) > 1 and relative.parts[1] in ('target', 'gen'):

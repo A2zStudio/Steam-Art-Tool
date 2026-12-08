@@ -193,7 +193,7 @@ Gifsicle 为 **GPL-2.0-only**，作为独立程序随包分发，不链接进现
 
 ### 获取上传插件
 
-设置旁的「获取插件」页面可离线导出 Steam GIF 上传助手中文包 5.3.5.3，并分别打开 Edge / Chrome 扩展管理页。解压后开启开发人员模式，加载包内包含 manifest.json 的 extension 文件夹；安装完成前仍需用户操作，软件不静默安装、不修改浏览器策略。A2Z Studio 提供非官方中文版；原作者 AeroGX，原网站 [SteamProfile](https://steamprofile.io/)，原项目 [Steam GIF Uploader](https://github.com/AeroGX/steam-gif-uploader)。
+设置旁的「获取插件」页面提供 Edge / Chrome 扩展管理指引和原版入口。A2Z Studio 提供非官方中文版；原作者 AeroGX，原网站 [SteamProfile](https://steamprofile.io/)，原项目 [Steam GIF Uploader](https://github.com/AeroGX/steam-gif-uploader)。
 
 
 ### 取消任务
