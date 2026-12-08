@@ -2,19 +2,19 @@
 
 当前支持 **Featured Artwork（精选艺术作品）**、**Artwork Showcase（普通艺术作品展柜）** 与 **创意工坊展柜**。三个展柜在顶部独立切换，五图 GIF 自动完成 HEX 兼容处理。展柜共用 Steam.Style 背景导入和本地素材处理；精选展柜核心坐标算法保持原样。
 
-当前可运行开发版：`E:\steamart\build\Steam Art Tool.exe`。日常更新只编译 EXE；只有明确要求正式发行时才生成安装包和压缩包。本次更新后，build 仅保留当前应用 EXE 和必要配套文件。
+Windows x64 正式版资产见 GitHub Releases，包含安装程序、便携包及对应源码。日常开发更新仍只编译 EXE；只有正式发行时才生成完整发布资产。
 
 MP4/WebM 导入后，右侧「视频转 GIF」可以选择「gifski（高质量编码，默认）」或「原有编码器」。两者共用 WebView2 视频解码、Featured 裁切和帧率设置（默认 15 fps，范围 1–50 fps）。gifski 使用质量 100，不进行 5 MB 限重重试；视频到 GIF 仍存在 GIF 格式本身的颜色量化，不能称为视频无损导出。已有 GIF 的原生画质裁切独立保留。
 
 ## 开源许可与对应源码
 
-经项目所有者确认，项目自有代码从本版起采用 **AGPL-3.0-or-later**，见 LICENSE。第三方组件保留各自原始许可与署名，见 THIRD-PARTY-NOTICES.txt 和 licenses。gifski 1.34.0 直接链接到 Rust 程序，使用 AGPL-3.0-or-later；imagequant 4.4.1 使用 GPL-3.0-or-later，组合分发遵守 AGPL 条款。请将对应源码包 SteamArtworkTool-0.3.0-corresponding-source.zip 与二进制一并提供给接收者，不要仅转发安装包或便携包。源码包包括应用源码、构建配置、锁文件、Rust 依赖源码及前端依赖，构建说明见其中 SOURCE.txt。该包仅对应旧正式发行版，不能作为本次开发 EXE 的对应源码；正式分发本版时必须重新生成与本版精确对应的完整源码包。
+经项目所有者确认，项目自有代码采用 **AGPL-3.0-or-later**，见 LICENSE。第三方组件保留各自原始许可与署名，见 THIRD-PARTY-NOTICES.txt 和 licenses。gifski 1.34.0 直接链接到 Rust 程序，使用 AGPL-3.0-or-later；imagequant 4.4.1 使用 GPL-3.0-or-later。每次正式二进制发布均附带与该版本对应的完整源码包。
 
 [gifski 集成说明](docs/gifski集成.md)
 
 ## 使用
 
-1. 运行 build\Steam Art Tool.exe。需要 Windows 已有 WebView2。日常更新不生成安装包或 ZIP，旧正式发行包不代表当前开发版代码。
+1. 运行 Steam Art Tool 安装程序或便携版。需要 Windows 已有 WebView2。日常开发版仍可只编译 EXE。
 2. 在同一个输入框粘贴 Steam 点数商店背景商品链接，Steam 市场背景链接，或 Steam CDN 静态图片链接；在旁边选择「静态背景」或「动态背景」，点击「导入背景」。三类链接统一经 Steam.Style API 精确查找同一物品；导入后继续按所选展柜自动裁切。也可选择或拖入本地素材。
 3. 背景预览上的浅蓝色框表示实际选取区域。点击「解锁编辑」后，可拖动裁切框、平移或缩放，再点「恢复自动裁切」复位。
 4. 保存精选图片，上传到 Steam 艺术作品，在个人资料的「精选艺术作品 / Featured Artwork」中选中它。Steam 背景使用全屏，将展柜放在首位。
@@ -193,9 +193,7 @@ Gifsicle 为 **GPL-2.0-only**，作为独立程序随包分发，不链接进现
 
 ### 获取上传插件
 
-设置旁的「获取插件」页面可离线导出 Steam GIF 上传助手中文包 5.3.5.3，并分别打开 Edge / Chrome 扩展管理页。解压后开启开发人员模式，加载包内包含 manifest.json 的 extension 文件夹；安装完成前仍需用户操作，软件不静默安装、不修改浏览器策略。原作者 AeroGX，原网站 https://steamprofile.io/ ，原项目 https://github.com/AeroGX/steam-gif-uploader 。
-
-中文包为非官方本地自用汉化，单独保留上游说明。修改版公开分发授权尚待确认，不适用本项目的 AGPL 授权，不随源码自动上传；如需在本地构建中内置中文版，将用户持有的 SteamGIFUploader-CN-5.3.5.3.zip 放入 src-tauri/vendor/。不放该包也可正常编译；获取插件页会提示未包含中文版，保留原版入口。
+设置旁的「获取插件」页面可离线导出 Steam GIF 上传助手中文包 5.3.5.3，并分别打开 Edge / Chrome 扩展管理页。解压后开启开发人员模式，加载包内包含 manifest.json 的 extension 文件夹；安装完成前仍需用户操作，软件不静默安装、不修改浏览器策略。A2Z Studio 提供非官方中文版；原作者 AeroGX，原网站 [SteamProfile](https://steamprofile.io/)，原项目 [Steam GIF Uploader](https://github.com/AeroGX/steam-gif-uploader)。
 
 
 ### 取消任务
@@ -211,7 +209,7 @@ Gifsicle 为 **GPL-2.0-only**，作为独立程序随包分发，不链接进现
 
 输入作品名、歌手/创作者、当前时间和总时长，生成播放器装饰文字并分别复制指南标题/描述。艺术字提供 Unicode 粗体、斜体、等宽、全角和小型大写；中文保留原字。按钮、进度和时间均为装饰，不播放音乐，不改变指南的账号作者署名。实际字体和换行以 Steam 页面为准。
 
-在 Steam 社区创建指南，将 GIF 作为封面，粘贴标题和描述，补充必要内容并发布；在个人资料编辑中选择「最喜爱的指南」展柜展示。软件不自动登录或发布指南。本次新版另存为 SteamArtworkTool-music.exe，保留历史程序。
+在 Steam 社区创建指南，将 GIF 作为封面，粘贴标题和描述，补充必要内容并发布；在个人资料编辑中选择「最喜爱的指南」展柜展示。软件不自动登录或发布指南。
 
 
 上传插件本地新版5.3.5.3：最喜爱的指南只填入封面，之后由用户填写标题、描述并保存发布，页面不会自动关闭；其他展柜自动化不变。更新本地已安装扩展后需在浏览器扩展管理页重新加载，并保存、关闭旧上传页后重新打开。

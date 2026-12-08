@@ -31,7 +31,7 @@ export function PluginPage({ busy, work }: { busy: boolean; work: (value: 'save'
       <button className="primary" disabled={busy || !available} onClick={() => void download()}>导出中文版插件包</button>
       <p>原作者：{link('https://github.com/AeroGX/steam-gif-uploader', 'AeroGX / 原始项目')}</p>
       <p>原网站：{link('https://steamprofile.io/', 'SteamProfile')}</p>
-      <small>汉化包保留上游说明与署名，非原作者官方中文版；公开分发修改版前需确认作者授权。</small>
+      <small>A2Z Studio 非官方中文版；原作者与原始项目来源见上方链接。</small>
     </div>
     <div className="settings-card"><h2>安装到浏览器</h2>
       <p>浏览器需要你手动确认安装，软件无法一键静默安装本地扩展。</p>

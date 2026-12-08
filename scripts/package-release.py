@@ -10,10 +10,10 @@ version = json.loads((root / 'package.json').read_text(encoding='utf-8'))['versi
 release = root / 'release' / version
 release.mkdir(parents=True, exist_ok=True)
 exe = root / 'src-tauri/target/release/steam-artwork-tool.exe'
-installer = root / f'src-tauri/target/release/bundle/nsis/Steam Artwork Tool_{version}_x64-setup.exe'
-shutil.copy2(exe, release / 'SteamArtworkTool.exe')
+installer = root / f'src-tauri/target/release/bundle/nsis/Steam Art Tool_{version}_x64-setup.exe'
+shutil.copy2(exe, release / 'Steam Art Tool.exe')
 shutil.copy2(installer, release / installer.name)
-runtime_files = ['SteamArtworkTool.exe', 'LICENSE', 'SOURCE.txt', 'THIRD-PARTY-NOTICES.txt']
+runtime_files = ['Steam Art Tool.exe', 'LICENSE', 'SOURCE.txt', 'THIRD-PARTY-NOTICES.txt']
 for name in runtime_files[1:]:
     shutil.copy2(root / name, release / name)
 shutil.copytree(root / 'licenses', release / 'licenses', dirs_exist_ok=True)
