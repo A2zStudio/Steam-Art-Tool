@@ -1,3 +1,4 @@
+import { MusicPage } from './music-page'
 import { useGenerationTask } from './generation-task'
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type PointerEvent } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -147,7 +148,7 @@ function App() {
   const input = useRef<HTMLInputElement>(null)
   const [asset, setAsset] = useState<Asset>()
   const [link, setLink] = useState('')
-  const [showcase, setShowcase] = useState<'featured' | 'artwork' | 'workshop' | 'settings' | 'compression' | 'plugin'>('featured')
+  const [showcase, setShowcase] = useState<'featured' | 'artwork' | 'workshop' | 'settings' | 'compression' | 'plugin' | 'music'>('featured')
   const [searchResult, setSearchResult] = useState<SteamResult>()
   const [downloadStates, setDownloadStates] = useState<Record<string, DownloadState>>({})
   const [materialType, setMaterialType] = useState<'static' | 'animated'>('static')
@@ -345,7 +346,7 @@ function App() {
 
   return <main onDragOver={event => event.preventDefault()} onDrop={event => {
     event.preventDefault()
-    if (showcase !== 'settings' && showcase !== 'compression' && showcase !== 'plugin') void localFile(event.dataTransfer.files[0])
+    if (showcase !== 'settings' && showcase !== 'compression' && showcase !== 'plugin' && showcase !== 'music') void localFile(event.dataTransfer.files[0])
   }}>
     <input type="file" hidden ref={input} accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm"
       onChange={event => {
@@ -353,12 +354,13 @@ function App() {
         event.currentTarget.value = ''
         void localFile(file)
       }} />
-    <header><div className="brand">Steam Artwork Tool</div><span>{({ featured: '精选艺术作品', artwork: '艺术作品展柜', workshop: '创意工坊展柜', settings: '设置', compression: 'GIF 压缩', plugin: '获取插件' })[showcase]}</span><button className={showcase === 'settings' ? 'primary' : 'secondary'} disabled={busy} aria-pressed={showcase === 'settings'} onClick={() => setShowcase('settings')}>设置</button><button className={showcase === 'plugin' ? 'primary' : 'secondary'} disabled={busy} aria-pressed={showcase === 'plugin'} onClick={() => setShowcase('plugin')}>获取插件</button></header>
-    <nav className="showcase-tabs" aria-label="展柜模式"><button disabled={busy} className={showcase === 'featured' ? 'primary' : 'secondary'} aria-pressed={showcase === 'featured'} onClick={() => setShowcase('featured')}>精选艺术作品</button><button disabled={busy} className={showcase === 'artwork' ? 'primary' : 'secondary'} aria-pressed={showcase === 'artwork'} onClick={() => setShowcase('artwork')}>艺术作品展柜</button><button disabled={busy} className={showcase === 'workshop' ? 'primary' : 'secondary'} aria-pressed={showcase === 'workshop'} onClick={() => setShowcase('workshop')}>创意工坊展柜</button><button disabled={busy} className={showcase === 'compression' ? 'primary' : 'secondary'} aria-pressed={showcase === 'compression'} onClick={() => setShowcase('compression')}>GIF 压缩</button></nav>
+    <header><div className="brand">Steam Art Tool</div><span>{({ featured: '精选艺术作品', artwork: '艺术作品展柜', workshop: '创意工坊展柜', settings: '设置', compression: 'GIF 压缩', plugin: '获取插件', music: '音乐展柜' })[showcase]}</span><button className={showcase === 'settings' ? 'primary' : 'secondary'} disabled={busy} aria-pressed={showcase === 'settings'} onClick={() => setShowcase('settings')}>设置</button><button className={showcase === 'plugin' ? 'primary' : 'secondary'} disabled={busy} aria-pressed={showcase === 'plugin'} onClick={() => setShowcase('plugin')}>获取插件</button></header>
+    <nav className="showcase-tabs" aria-label="展柜模式"><button disabled={busy} className={showcase === 'featured' ? 'primary' : 'secondary'} aria-pressed={showcase === 'featured'} onClick={() => setShowcase('featured')}>精选艺术作品</button><button disabled={busy} className={showcase === 'artwork' ? 'primary' : 'secondary'} aria-pressed={showcase === 'artwork'} onClick={() => setShowcase('artwork')}>艺术作品展柜</button><button disabled={busy} className={showcase === 'workshop' ? 'primary' : 'secondary'} aria-pressed={showcase === 'workshop'} onClick={() => setShowcase('workshop')}>创意工坊展柜</button><button disabled={busy} className={showcase === 'compression' ? 'primary' : 'secondary'} aria-pressed={showcase === 'compression'} onClick={() => setShowcase('compression')}>GIF 压缩</button><button disabled={busy} className={showcase === 'music' ? 'primary' : 'secondary'} aria-pressed={showcase === 'music'} onClick={() => setShowcase('music')}>音乐展柜</button></nav>
+    <div hidden={showcase !== 'music'}><MusicPage busy={busy} active={showcase === 'music'} work={setWorking} /></div>
     <div hidden={showcase !== 'compression'}><CompressionPage busy={busy} work={setWorking} active={showcase === 'compression'} /></div>
     <div hidden={showcase !== 'plugin'}><PluginPage busy={busy} work={setWorking} /></div>
     <div hidden={showcase !== 'settings'}><SettingsPage busy={busy} work={setWorking} /></div>
-    <div hidden={showcase === 'settings' || showcase === 'compression' || showcase === 'plugin'}>
+    <div hidden={showcase === 'settings' || showcase === 'compression' || showcase === 'plugin' || showcase === 'music'}>
     <div className={asset ? 'import-bar' : 'welcome'}>
       {!asset && <h1>{showcase === 'workshop' ? '创意工坊展柜' : '导入背景'}</h1>}
       <form onSubmit={steamImport}>

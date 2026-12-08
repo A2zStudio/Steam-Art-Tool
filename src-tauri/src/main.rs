@@ -14,6 +14,38 @@ use tauri::Manager;
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri_plugin_dialog::DialogExt;
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateInfo { current_version: String, latest_version: Option<String>, release_url: String, update_available: bool }
+
+fn version_parts(version: &str) -> Vec<u64> {
+    version.trim_start_matches(['v', 'V']).split(['.', '-', '+'])
+        .take(3).map(|part| part.parse::<u64>().unwrap_or(0)).collect()
+}
+
+#[tauri::command]
+async fn check_for_updates() -> Result<UpdateInfo, String> {
+    let release_url = "https://github.com/A2zStudio/steam-artwork-tool/releases";
+    let response = reqwest::Client::builder().timeout(std::time::Duration::from_secs(20))
+        .user_agent(concat!("Steam-Art-Tool/", env!("CARGO_PKG_VERSION")))
+        .build().map_err(|error| error.to_string())?
+        .get("https://api.github.com/repos/A2zStudio/steam-artwork-tool/releases/latest")
+        .send().await.map_err(|error| format!("连接 GitHub 失败：{error}"))?;
+    let current_version = env!("CARGO_PKG_VERSION").to_string();
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(UpdateInfo { current_version, latest_version: None, release_url: release_url.into(), update_available: false });
+    }
+    if !response.status().is_success() { return Err(format!("GitHub 返回 HTTP {}。", response.status())); }
+    #[derive(serde::Deserialize)] struct Release { tag_name: String, html_url: String, draft: bool, prerelease: bool }
+    let release = response.json::<Release>().await.map_err(|error| format!("无法读取 GitHub 版本信息：{error}"))?;
+    if release.draft || release.prerelease {
+        return Ok(UpdateInfo { current_version, latest_version: None, release_url: release_url.into(), update_available: false });
+    }
+    let latest_version = release.tag_name.trim_start_matches(['v', 'V']).to_string();
+    let update_available = version_parts(&latest_version) > version_parts(&current_version);
+    Ok(UpdateInfo { current_version, latest_version: Some(latest_version), release_url: release.html_url, update_available })
+}
+
 #[derive(Default)]
 struct Downloads(Mutex<HashMap<String, tempfile::NamedTempFile>>);
 
@@ -123,7 +155,7 @@ fn main() {
         .manage(AssessmentState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![plugin_package::get_plugin_package, plugin_package::plugin_package_available, plugin_package::open_plugin_browser, set_close_action, exit_app, resolve_steam, download_steam, import_steam, take_steam_file, save_output, choose_download_directory, gifski_cancel, gifski_begin, gifski_frame, gifski_finish, gifsicle_begin, gifsicle_upload, gifsicle_run, gifsicle_status, gifsicle_cancel, gifsicle_result, gifsicle_close,assessment_begin,assessment_get,assessment_close])
+        .invoke_handler(tauri::generate_handler![plugin_package::get_plugin_package, plugin_package::plugin_package_available, plugin_package::open_plugin_browser, set_close_action, exit_app, check_for_updates, resolve_steam, download_steam, import_steam, take_steam_file, save_output, choose_download_directory, gifski_cancel, gifski_begin, gifski_frame, gifski_finish, gifsicle_begin, gifsicle_upload, gifsicle_run, gifsicle_status, gifsicle_cancel, gifsicle_result, gifsicle_close,assessment_begin,assessment_get,assessment_close])
         .run(tauri::generate_context!())
-        .expect("Steam Artwork Tool failed to start");
+        .expect("Steam Art Tool failed to start");
 }

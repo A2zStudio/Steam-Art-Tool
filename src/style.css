@@ -154,6 +154,12 @@ header > span { margin-left:auto; }
 .settings-card input { width:100%; }
 .theme-options, .settings-actions { display:flex; flex-wrap:wrap; gap:10px; }
 .settings-actions { margin:12px 0; }
+.settings-credits { padding:8px 4px 24px; color:var(--muted); font-size:12px; line-height:1.65; }
+.settings-credits h2 { color:var(--text); font-size:15px; margin:0 0 10px; }
+.settings-credits p { margin:8px 0; }
+.settings-credits a { color:var(--accent); overflow-wrap:anywhere; }
+.settings-credits .license-note { padding:10px 12px; border-left:3px solid var(--warning); background:var(--panel); }
+.update-card small { display:block; margin-top:6px; }
 .upload-guide[open] > summary { margin-bottom:12px; }
 .compression-page { max-width:1500px; margin:0 auto; padding:22px 26px; }
 .compression-heading, .compression-summary { display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-bottom:18px; }
@@ -177,3 +183,42 @@ header > span { margin-left:auto; }
 .assessment-trial { padding:10px 0; border-top:1px solid var(--edge); }
 .assessment-trial small { display:block; }
 .assessment-trial button { margin:8px 8px 0 0; }
+
+.music-page { padding:24px 28px; }
+.music-page h1 { font-size:28px; }
+.music-layout { display:grid; grid-template-columns:240px minmax(300px,1fr) 260px; gap:20px; align-items:start; }
+.music-layout .controls, .music-layout .results, .music-card { background:var(--panel); border:1px solid var(--edge); border-radius:8px; padding:18px; }
+.music-card { margin-bottom:18px; }
+.music-layout p, .music-layout small { overflow-wrap:anywhere; line-height:1.6; }
+.music-layout label { display:block; margin:12px 0; }
+.music-layout label.check { display:flex; gap:8px; align-items:center; }
+.music-layout input:not([type=checkbox]), .music-layout select, .music-layout textarea { width:100%; }
+.music-layout button { margin:8px 0; }
+.music-layout fieldset { border:0; padding:0; margin:12px 0; min-width:0; }
+.music-cover { display:grid; place-items:center; padding:16px; background:repeating-conic-gradient(var(--checker1) 0% 25%,var(--checker2) 0% 50%) 0 0 / 20px 20px; border-radius:6px; }
+.music-cover canvas { max-width:100%; width:320px; height:auto; }
+.music-times { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.music-player { padding:18px; border:1px solid var(--edge); border-radius:6px; background:var(--stage); overflow-wrap:anywhere; }
+.music-player pre { white-space:pre-wrap; font-family:inherit; font-size:13px; line-height:1.8; }
+.music-export-preview { display:block; width:100%; height:auto; margin:12px 0; }
+.music-layout .results > button { width:100%; }
+@media(max-width:1100px) { .music-layout { grid-template-columns:210px minmax(260px,1fr); } .music-layout .results { grid-column:1 / -1; } }
+@media(max-width:760px) { .music-page { padding:16px 12px; } .music-layout { grid-template-columns:1fr; } }
+
+.music-layout textarea { background:var(--input); color:var(--text); border:1px solid var(--input-edge); border-radius:5px; padding:10px; resize:vertical; }
+
+.decoration-input-row { display:flex; gap:6px; align-items:stretch; }
+.music-layout .decoration-input-row input { min-width:0; flex:1; width:0; }
+.music-layout .decoration-input-row .decoration-toggle { flex:0 0 38px; padding:6px; margin:0; font-size:20px; }
+.music-layout .decorated-field > label { margin-bottom:6px; }
+.decoration-panel { background:var(--stage); border:1px solid var(--edge); border-radius:7px; padding:12px; margin:8px 0 14px; }
+.decoration-tabs, .decoration-categories { display:flex; gap:6px; flex-wrap:wrap; }
+.music-layout .decoration-tabs button, .music-layout .decoration-categories button { margin:0; padding:6px 10px; font-size:12px; }
+.decoration-live { padding:12px; margin:10px 0; background:var(--panel); border-radius:5px; font-size:18px; min-height:44px; overflow-wrap:anywhere; }
+.decoration-style-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; max-height:270px; overflow:auto; margin-bottom:8px; }
+.music-layout .decoration-style-grid button { min-width:0; margin:0; padding:8px 10px; text-align:left; }
+.decoration-style-grid span { display:block; font-size:11px; opacity:.8; }
+.decoration-style-grid b { display:block; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:4px; }
+.decoration-symbol-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(36px,1fr)); gap:6px; margin:10px 0; }
+.music-layout .decoration-symbol-grid button { margin:0; padding:5px; min-height:36px; font-size:20px; }
+.decoration-panel small { display:block; font-size:11px; }

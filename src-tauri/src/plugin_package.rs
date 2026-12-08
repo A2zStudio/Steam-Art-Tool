@@ -4,7 +4,7 @@ use tauri::ipc::Response;
 #[tauri::command]
 pub fn get_plugin_package() -> Result<Response, String> {
     #[cfg(bundled_uploader)]
-    { Ok(Response::new(include_bytes!("../vendor/SteamGIFUploader-CN-5.3.5.2.zip").to_vec())) }
+    { Ok(Response::new(include_bytes!("../vendor/SteamGIFUploader-CN-5.3.5.3.zip").to_vec())) }
     #[cfg(not(bundled_uploader))]
     { Err("此构建未包含中文版插件包，请使用原作者的获取入口。".into()) }
 }

@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Steam Artwork Tool",
+  "productName": "Steam Art Tool",
   "version": "0.3.0",
   "identifier": "local.steamartwork.tool",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Steam Artwork Tool",
+        "title": "Steam Art Tool",
         "width": 1180,
         "height": 800,
         "minWidth": 730,

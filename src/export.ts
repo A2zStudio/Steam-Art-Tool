@@ -7,7 +7,7 @@ import { canvas, drawCrop, gifFrames, isAnimated, isGifFrame, seek, type Asset }
 import { sizeTarget, type Crop, type Template } from './templates'
 
 export type VideoEncoder = 'original' | 'gifski'
-export type Settings = { format: 'auto' | 'png' | 'jpeg'; fps: number; colors: number; start: number; end: number; encoder?: VideoEncoder; blackWidth?: number; blackStart?: number; blackRegions?: { x: number; width: number }[]; preserveFrames?: boolean; gentle?: boolean; targetBytes?: number; quality?: number; maxVideoSeconds?: number; signal?: AbortSignal; paint?: (ctx: CanvasRenderingContext2D, source: CanvasImageSource) => void }
+export type Settings = { format: 'auto' | 'png' | 'jpeg'; fps: number; colors: number; start: number; end: number; encoder?: VideoEncoder; blackWidth?: number; blackStart?: number; blackRegions?: { x: number; width: number }[]; preserveFrames?: boolean; gentle?: boolean; targetBytes?: number; quality?: number; maxVideoSeconds?: number; signal?: AbortSignal; animation?: { duration: number; paint: (ctx: CanvasRenderingContext2D, index: number, count: number) => void }; paint?: (ctx: CanvasRenderingContext2D, source: CanvasImageSource) => void }
 export type Output = { name: string; blob: Blob; width: number; height: number; original: number; format: string }
 const pause = () => new Promise<void>(resolve => setTimeout(resolve, 0))
 const encodeImage = (image: HTMLCanvasElement, type: string, quality?: number) =>
@@ -83,7 +83,8 @@ export async function renderGifski(asset: Asset, template: Template, crop: Crop,
   const originalFrames = asset.gif?.frames.filter(isGifFrame)
   const delays = originalFrames?.map(frame => Math.max(2, frame.gce?.delay ?? 0))
   const ticks = delays?.reduce<number[]>((list, delay) => { list.push(list[list.length - 1] + delay); return list }, [0])
-  const schedule = ticks ? { count: delays!.length, duration: ticks[ticks.length - 1], tick: (i: number) => ticks[i] }
+  const schedule = settings.animation ? videoSchedule(0, settings.animation.duration, settings.fps, Infinity)
+    : ticks ? { count: delays!.length, duration: ticks[ticks.length - 1], tick: (i: number) => ticks[i] }
     : videoSchedule(settings.start, settings.end, settings.fps, settings.maxVideoSeconds)
   const loop = asset.gif?.frames.find(frame => 'application' in frame && frame.application.id === 'NETSCAPE2.0')
   const blocks = loop && 'application' in loop ? loop.application.blocks : undefined
@@ -103,7 +104,10 @@ export async function renderGifski(asset: Asset, template: Template, crop: Crop,
     for (let index = 0; index < schedule.count; index++) {
       checkCanceled(settings.signal)
       let rgba: Uint8ClampedArray
-      if (iterator) {
+      if (settings.animation) {
+        settings.animation.paint(ctx, index, schedule.count)
+        rgba = ctx.getImageData(0, 0, template.width, crop.height).data
+      } else if (iterator) {
         const frame = iterator.next()
         if (frame.done) throw new Error('GIF 帧读取提前结束。')
         if (!settings.paint) throw new Error('GIF 编码需要画布绘制器。')
